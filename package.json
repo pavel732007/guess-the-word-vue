@@ -13,6 +13,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@a1rth/css-normalize": "^1.2.4",
     "vue": "^3.5.46"
   },
   "devDependencies": {

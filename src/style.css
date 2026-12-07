@@ -1,0 +1,16 @@
+@import '@a1rth/css-normalize';
+
+:root {
+    --color-bg: #F0F9FF;
+    --color-main: #0C4A6E;
+    --color-accent: #F59E0B;
+    --color-green: green;
+    --color-red: red;
+    --color-yellow: yellow;
+}
+
+body {
+    background: var(--color-bg);
+    color: var(--color-main);
+    font-family: Arial, Helvetica, sans-serif;
+}
