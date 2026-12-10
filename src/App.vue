@@ -1,153 +1,112 @@
 <script setup lang="ts">
 import { ref, type Ref } from 'vue';
+import words from './API/russian-words.json';
 
 interface Word {
-  id: number;
   letter: string;
   show: boolean;
 }
 
-const words = [
-  'яблоко',
-  'машина',
-  'солнце',
-  'книга',
-  'компьютер',
-  'телефон',
-  'дерево',
-  'река',
-  'гора',
-  'море',
-  'самолёт',
-  'поезд',
-  'велосипед',
-  'школа',
-  'учитель',
-  'врач',
-  'собака',
-  'кошка',
-  'птица',
-  'рыба',
-  'лошадь',
-  'корова',
-  'медведь',
-  'волк',
-  'лиса',
-  'заяц',
-  'ёжик',
-  'слон',
-  'жираф',
-  'обезьяна',
-  'тигр',
-  'лев',
-  'крокодил',
-  'пингвин',
-  'бабочка',
-  'цветок',
-  'трава',
-  'облако',
-  'дождь',
-  'снег',
-  'ветер',
-  'молния',
-  'радуга',
-  'звезда',
-  'луна',
-  'планета',
-  'ракета',
-  'космонавт',
-  'робот',
-  'зеркало',
-  'окно',
-  'дверь',
-  'стол',
-  'стул',
-  'диван',
-  'кровать',
-  'лампа',
-  'часы',
-  'ключ',
-  'замок',
-  'чемодан',
-  'зонт',
-  'очки',
-  'шляпа',
-  'ботинок',
-  'рубашка',
-  'платье',
-  'перчатка',
-  'рюкзак',
-  'кошелёк',
-  'хлеб',
-  'молоко',
-  'сыр',
-  'яйцо',
-  'суп',
-  'пицца',
-  'мороженое',
-  'шоколад',
-  'конфета',
-  'арбуз',
-  'банан',
-  'лимон',
-  'картошка',
-  'помидор',
-  'огурец',
-  'гитара',
-  'пианино',
-  'барабан',
-  'скрипка',
-  'микрофон',
-  'футбол',
-  'теннис',
-  'шахматы',
-  'карандаш',
-  'ножницы',
-  'телевизор',
-  'камера',
-  'мост',
-  'замок',
-  'остров',
-];
+type Highlight = 'yellow' | 'green' | 'red';
 
-const wordStock: string[] =
-  words[Math.floor(Math.random() * words.length)].split('');
-const objWord: Ref<Word[]> = ref([]);
-const attemptsWords: Ref<string[]> = ref([]);
+function checkАbbreviations(word: string[]): string[] {
+  let error = 0;
+  word.forEach((el) => {
+    if (el.toLocaleUpperCase() === el) {
+      error++;
+    }
+  });
+
+  if (error >= 2)
+    return checkАbbreviations(
+      words[Math.floor(Math.random() * words.length)].split(''),
+    );
+  return word;
+}
+
 const userInput = ref('');
 const errorMessage = ref('');
 const win = ref(false);
 
-wordStock.forEach((el, index) => {
+const wordStock: string[] = checkАbbreviations(
+  words[Math.floor(Math.random() * words.length)].split(''),
+);
+const objWord: Ref<Word[]> = ref([]);
+const attemptsWords: Ref<string[]> = ref([]);
+const repeatingLetterWord: Ref<
+  Record<string, { letter: string; count: number }>
+> = ref({});
+// const repeatingLetterUser: Ref<Record<string, { letter: string; count: number }>> =
+//   ref({});
+const userShow: Ref<{ letter: string; highlight: Highlight }[]> = ref([]);
+
+wordStock.forEach((el) => {
   objWord.value.push({
-    id: index,
     letter: el,
     show: false,
   });
 });
 
 function checkWord() {
+  repeatingLetterWord.value = {};
+  userShow.value = [];
+  userInput.value = userInput.value.toLocaleLowerCase().trim();
+
   if (userInput.value.length === wordStock.length) {
-    userInput.value.toLocaleLowerCase().trim();
     errorMessage.value = '';
     attemptsWords.value.push(userInput.value);
-
     let check = 0;
-    let index: number = 0;
 
     for (const obj in objWord.value) {
-      if (objWord.value[obj].letter === userInput.value[index]) {
-        objWord.value[obj].show = true;
-      }
-      index++;
+      // const letterUser = userInput.value[obj];
+      const letterWord = wordStock[obj];
 
+      if (repeatingLetterWord.value[letterWord]) {
+        repeatingLetterWord.value[letterWord].count++;
+      } else {
+        repeatingLetterWord.value[letterWord] = {
+          letter: letterWord,
+          count: 1,
+        };
+      }
+
+      userShow.value.push({
+        letter: userInput.value[obj],
+        highlight: 'red',
+      });
+
+      // if (repeatingLetterUser.value[letterUser]) {
+      //   repeatingLetterUser.value[letterUser].count++;
+      // } else {
+      //   repeatingLetterUser.value[letterUser] = {
+      //     letter: letterUser,
+      //     count: 1,
+      //   };
+      // }
+    } // count letter user and word
+
+    for (const obj in objWord.value) {
+      if (objWord.value[obj].letter === userInput.value[+obj]) {
+        objWord.value[obj].show = true;
+        repeatingLetterWord.value[userInput.value[obj]].count--;
+        userShow.value[obj].highlight = 'green';
+      }
+    }
+
+    // for (const obj in objWord.value) {
+    //
+    // }
+
+    for (const obj in objWord.value) {
       if (objWord.value[obj].show) {
         check++;
         if (check === wordStock.length) {
           win.value = true;
         }
-      }
+      } // win
     }
+
+    userInput.value = '';
   } else {
     errorMessage.value = 'недостаточной длины';
   }
@@ -160,15 +119,30 @@ function checkWord() {
 
     <div class="word">
       <div
-        v-for="(word, index) in objWord"
-        :key="index"
+        v-for="(word, key) in objWord"
+        :key
         class="box"
         :class="word.show ? 'green' : 'red'"
       >
         {{ word.show ? word.letter : '#' }}
       </div>
     </div>
-
+    <div class="word">
+      <div
+        v-for="(word, key) in userShow"
+        :key
+        class="box"
+        :class="
+          word.highlight === 'green'
+            ? 'green'
+            : word.highlight === 'yellow'
+              ? 'yellow'
+              : 'red-w'
+        "
+      >
+        {{ word.letter }}
+      </div>
+    </div>
     <div class="controls">
       <input
         class="input"
@@ -241,6 +215,12 @@ function checkWord() {
 /* Закрытая буква */
 .red {
   background-color: var(--color-main);
+  color: var(--color-bg);
+  opacity: 0.85;
+}
+
+.red-w {
+  background-color: red;
   color: var(--color-bg);
   opacity: 0.85;
 }

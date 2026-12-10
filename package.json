@@ -10,7 +10,9 @@
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "predeploy": "npm run build",
+    "deploy": "gh-pages -d dist"
   },
   "dependencies": {
     "@a1rth/css-normalize": "^1.2.4",
@@ -23,6 +25,7 @@
     "@vue/tsconfig": "^0.9.1",
     "eslint": "^10.16.0",
     "eslint-plugin-vue": "^10.13.0",
+    "gh-pages": "^6.3.0",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "typescript": "~6.0.3",
