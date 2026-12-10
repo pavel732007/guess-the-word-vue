@@ -2,22 +2,23 @@
 import { ref, type Ref } from 'vue';
 import words from './API/russian-words.json';
 
+type Highlight = 'yellow' | 'green' | 'red';
+
 interface Word {
   letter: string;
   show: boolean;
 }
 
-type Highlight = 'yellow' | 'green' | 'red';
+interface CheckWord {
+  letter: string;
+  highlight: Highlight;
+}
 
 function checkАbbreviations(word: string[]): string[] {
-  let error = 0;
-  word.forEach((el) => {
-    if (el.toLocaleUpperCase() === el) {
-      error++;
-    }
-  });
-
-  if (error >= 2)
+  if (
+    word[0].toLocaleUpperCase() === word[0] &&
+    word[1].toLocaleUpperCase() === word[1]
+  )
     return checkАbbreviations(
       words[Math.floor(Math.random() * words.length)].split(''),
     );
@@ -27,25 +28,66 @@ function checkАbbreviations(word: string[]): string[] {
 const userInput = ref('');
 const errorMessage = ref('');
 const win = ref(false);
+const showGame = ref(false);
+const keyboard = [
+  ['ё', 'й', 'ц', 'у', 'к', 'е', 'н', 'г', 'ш', 'щ', 'з', 'х', 'ъ'],
+  ['ф', 'ы', 'в', 'а', 'п', 'р', 'о', 'л', 'д', 'ж', 'э'],
+  ['я', 'ч', 'с', 'м', 'и', 'т', 'ь', 'б', 'ю'],
+];
 
-const wordStock: string[] = checkАbbreviations(
-  words[Math.floor(Math.random() * words.length)].split(''),
+const keyStates = ref(
+  keyboard.map((row) =>
+    row.map((letter) => ({
+      letter,
+      highlight: 'red',
+    })),
+  ),
 );
+let wordStock: string[];
 const objWord: Ref<Word[]> = ref([]);
-const attemptsWords: Ref<{ letter: string; highlight: Highlight }[][]> = ref(
-  [],
-);
+const attemptsWords: Ref<CheckWord[][]> = ref([]);
 const repeatingLetterWord: Ref<
   Record<string, { letter: string; count: number }>
 > = ref({});
-const userShow: Ref<{ letter: string; highlight: Highlight }[]> = ref([]);
+const userShow: Ref<CheckWord[]> = ref([]);
 
-wordStock.forEach((el) => {
-  objWord.value.push({
-    letter: el,
-    show: false,
+function startGame() {
+  objWord.value = [];
+  attemptsWords.value = [];
+  userShow.value = [];
+  repeatingLetterWord.value = {};
+  userInput.value = '';
+  errorMessage.value = '';
+  win.value = false;
+  keyStates.value = keyboard.map((row) =>
+    row.map((letter) => ({
+      letter,
+      highlight: 'red',
+    })),
+  );
+
+  wordStock = checkАbbreviations(
+    words[Math.floor(Math.random() * words.length)].split(''),
+  );
+
+  objWord.value = wordStock.map((letter) => ({ letter, show: false }));
+  showGame.value = true;
+}
+
+function updateKeyboard(attempt: CheckWord[]) {
+  attempt.forEach(({ letter, highlight }: CheckWord) => {
+    const key = keyStates.value.flat().find((k) => k.letter === letter);
+    if (!key) return;
+
+    if (highlight === 'green') {
+      key.highlight = 'green';
+    } else if (highlight === 'yellow' && key.highlight !== 'green') {
+      key.highlight = 'yellow';
+    } else if (highlight === 'red' && key.highlight === 'red') {
+      key.highlight = 'red-w'; // такой буквы нет
+    }
   });
-});
+}
 
 function checkWord() {
   repeatingLetterWord.value = {};
@@ -72,10 +114,10 @@ function checkWord() {
         letter: userInput.value[obj],
         highlight: 'red',
       });
-    } // count letter user and word
+    }
 
     for (const obj in objWord.value) {
-      if (objWord.value[obj].letter === userInput.value[+obj]) {
+      if (objWord.value[obj].letter === userInput.value[obj]) {
         objWord.value[obj].show = true;
         repeatingLetterWord.value[userInput.value[obj]].count--;
         userShow.value[obj].highlight = 'green';
@@ -101,7 +143,8 @@ function checkWord() {
       }
     }
 
-    attemptsWords.value.push([...userShow.value]);
+    attemptsWords.value.unshift([...userShow.value]);
+    updateKeyboard(userShow.value);
 
     for (const obj in objWord.value) {
       if (objWord.value[obj].show) {
@@ -111,6 +154,9 @@ function checkWord() {
           userInput.value === wordStock.join('')
         ) {
           win.value = true;
+          setTimeout(() => {
+            showGame.value = false;
+          }, 3000);
         }
       } // win
     }
@@ -126,53 +172,26 @@ function checkWord() {
   <div class="container">
     <h1 class="title">Угадай слово</h1>
 
-    <div class="word">
-      <div
-        v-for="(word, key) in objWord"
-        :key
-        class="box"
-        :class="word.show ? 'green' : 'red'"
-      >
-        {{ word.show ? word.letter : '#' }}
-      </div>
-    </div>
-    <div class="word">
-      <div
-        v-for="(word, key) in userShow"
-        :key
-        class="box"
-        :class="
-          word.highlight === 'green'
-            ? 'green'
-            : word.highlight === 'yellow'
-              ? 'yellow'
-              : 'red-w'
-        "
-      >
-        {{ word.letter }}
-      </div>
-    </div>
-    <div class="controls">
-      <input
-        class="input"
-        type="text"
-        v-model="userInput"
-        :maxlength="wordStock.length"
-        placeholder="Введите слово"
-      />
-      <button class="button" type="button" @click="checkWord">Угадать</button>
-    </div>
+    <button class="button" type="button" @click="startGame">
+      {{ showGame ? 'Заново' : 'Начать' }}
+    </button>
 
-    <p class="error">{{ errorMessage }}</p>
-    <p v-if="win" class="win">Ты выиграл!</p>
-
-    <h2 class="subtitle">Попытки</h2>
-    <div class="attempts">
-      <div v-for="(attempt, attemptIndex) in attemptsWords" :key="attemptIndex">
-        <p
-          v-for="(word, letterIndex) in attempt"
-          :key="letterIndex"
-          class="box attempt"
+    <div v-if="showGame" class="game container">
+      <div class="word">
+        <div
+          v-for="(word, key) in objWord"
+          :key
+          class="box"
+          :class="word.show ? 'green' : 'red'"
+        >
+          {{ word.show ? word.letter : '#' }}
+        </div>
+      </div>
+      <div class="word">
+        <div
+          v-for="(word, key) in userShow"
+          :key
+          class="box"
           :class="
             word.highlight === 'green'
               ? 'green'
@@ -182,7 +201,57 @@ function checkWord() {
           "
         >
           {{ word.letter }}
-        </p>
+        </div>
+      </div>
+      <div class="controls">
+        <input
+          class="input"
+          type="text"
+          v-model="userInput"
+          :maxlength="wordStock.length"
+          @keydown.enter="checkWord"
+          placeholder="Введите слово"
+        />
+        <button class="button" type="button" @click="checkWord">Угадать</button>
+      </div>
+
+      <p class="error">{{ errorMessage }}</p>
+      <p v-if="win" class="win">Ты выиграл!</p>
+
+      <div class="keyboard">
+        <div class="keyboard__rows" v-for="(row, key) in keyStates" :key>
+          <div
+            class="keyboard__cell box"
+            v-for="(letter, key) in row"
+            :key
+            :class="letter.highlight"
+          >
+            {{ letter.letter }}
+          </div>
+        </div>
+      </div>
+
+      <h2 class="subtitle">Попытки</h2>
+      <div class="attempts">
+        <div
+          v-for="(attempt, attemptIndex) in attemptsWords"
+          :key="attemptIndex"
+        >
+          <p
+            v-for="(word, letterIndex) in attempt"
+            :key="letterIndex"
+            class="box attempt"
+            :class="
+              word.highlight === 'green'
+                ? 'green'
+                : word.highlight === 'yellow'
+                  ? 'yellow'
+                  : 'red-w'
+            "
+          >
+            {{ word.letter }}
+          </p>
+        </div>
       </div>
     </div>
   </div>
@@ -303,6 +372,18 @@ function checkWord() {
 
 .button:active {
   transform: scale(0.96);
+}
+
+.keyboard__rows {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.keyboard {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 /* Сообщения */
