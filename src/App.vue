@@ -32,12 +32,12 @@ const wordStock: string[] = checkАbbreviations(
   words[Math.floor(Math.random() * words.length)].split(''),
 );
 const objWord: Ref<Word[]> = ref([]);
-const attemptsWords: Ref<string[]> = ref([]);
+const attemptsWords: Ref<{ letter: string; highlight: Highlight }[][]> = ref(
+  [],
+);
 const repeatingLetterWord: Ref<
   Record<string, { letter: string; count: number }>
 > = ref({});
-// const repeatingLetterUser: Ref<Record<string, { letter: string; count: number }>> =
-//   ref({});
 const userShow: Ref<{ letter: string; highlight: Highlight }[]> = ref([]);
 
 wordStock.forEach((el) => {
@@ -54,11 +54,9 @@ function checkWord() {
 
   if (userInput.value.length === wordStock.length) {
     errorMessage.value = '';
-    attemptsWords.value.push(userInput.value);
     let check = 0;
 
     for (const obj in objWord.value) {
-      // const letterUser = userInput.value[obj];
       const letterWord = wordStock[obj];
 
       if (repeatingLetterWord.value[letterWord]) {
@@ -74,15 +72,6 @@ function checkWord() {
         letter: userInput.value[obj],
         highlight: 'red',
       });
-
-      // if (repeatingLetterUser.value[letterUser]) {
-      //   repeatingLetterUser.value[letterUser].count++;
-      // } else {
-      //   repeatingLetterUser.value[letterUser] = {
-      //     letter: letterUser,
-      //     count: 1,
-      //   };
-      // }
     } // count letter user and word
 
     for (const obj in objWord.value) {
@@ -93,14 +82,34 @@ function checkWord() {
       }
     }
 
-    // for (const obj in objWord.value) {
-    //
-    // }
+    for (const obj in objWord.value) {
+      if (
+        objWord.value[obj].letter === userInput.value[+obj] ||
+        objWord.value[obj].show === true
+      ) {
+        continue;
+      }
+
+      if (
+        Object.hasOwn(repeatingLetterWord.value, userInput.value[+obj]) &&
+        !objWord.value[obj].show
+      ) {
+        if (repeatingLetterWord.value[userInput.value[obj]].count > 0) {
+          repeatingLetterWord.value[userInput.value[obj]].count--;
+          userShow.value[obj].highlight = 'yellow';
+        }
+      }
+    }
+
+    attemptsWords.value.push([...userShow.value]);
 
     for (const obj in objWord.value) {
       if (objWord.value[obj].show) {
         check++;
-        if (check === wordStock.length) {
+        if (
+          check === wordStock.length &&
+          userInput.value === wordStock.join('')
+        ) {
           win.value = true;
         }
       } // win
@@ -159,9 +168,22 @@ function checkWord() {
 
     <h2 class="subtitle">Попытки</h2>
     <div class="attempts">
-      <p v-for="word in attemptsWords" class="attempt">
-        {{ word }}
-      </p>
+      <div v-for="(attempt, attemptIndex) in attemptsWords" :key="attemptIndex">
+        <p
+          v-for="(word, letterIndex) in attempt"
+          :key="letterIndex"
+          class="box attempt"
+          :class="
+            word.highlight === 'green'
+              ? 'green'
+              : word.highlight === 'yellow'
+                ? 'yellow'
+                : 'red-w'
+          "
+        >
+          {{ word.letter }}
+        </p>
+      </div>
     </div>
   </div>
 </template>
@@ -215,6 +237,12 @@ function checkWord() {
 /* Закрытая буква */
 .red {
   background-color: var(--color-main);
+  color: var(--color-bg);
+  opacity: 0.85;
+}
+
+.yellow {
+  background-color: #a6a10a;
   color: var(--color-bg);
   opacity: 0.85;
 }
@@ -294,18 +322,20 @@ function checkWord() {
 /* Попытки */
 .attempts {
   display: flex;
-  flex-wrap: wrap;
   justify-content: center;
   gap: 0.5rem;
-  max-width: 500px;
+  font-size: 0.5rem;
+  flex-direction: column;
+  align-items: center;
+}
+
+.attempts div {
+  display: flex;
+  gap: 0.5rem;
 }
 
 .attempt {
   margin: 0;
-  padding: 0.3rem 0.8rem;
-  background: #fff;
-  border: 1px solid var(--color-main);
-  border-radius: 999px;
   font-size: 1rem;
 }
 </style>
